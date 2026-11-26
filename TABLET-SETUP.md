@@ -1,47 +1,32 @@
-# WordForm on your parents' tablet (GitHub Pages, works offline)
+# WordForm on a phone or tablet: setup checklist
 
-After this, the tablet has a **WordForm icon** that opens the app full-screen,
-**with no internet and no PC needed**. You do the setup once. Your parents only tap the icon.
+Downloads and full instructions are in the [README](README.md). This is the short checklist for setting up a device.
 
-## What goes online (and what doesn't)
-Only the app itself is uploaded. That means the files in the `web` folder: the app page, icons and the offline OCR files.
-**Projects, records, contracts and `output/` are never uploaded.** You bring the project to the tablet by hand (step 3).
+## 1. Install the app (once per device)
+**Recommended: the Android app (APK).**
+1. On the tablet, open https://github.com/TamaVux/WordForm/releases/latest/download/WordForm.apk in Chrome.
+2. Open the downloaded file, allow "install unknown apps" for Chrome or Files, and tap **Install**.
+   If Play Protect warns: **More details → Install anyway**.
 
-## 1. Build the upload folder (on the PC)
-```powershell
-node tools\build-web.js
-```
-This creates the `web` folder (about 14 MB). Run it again whenever you change WordForm.html.
-It keeps `web\.git`, the link to GitHub.
+*Alternative, no APK:* open https://tamavux.github.io/WordForm/ in Chrome → **⋮ → Install app**,
+then open it from the icon once on Wi-Fi (for about a minute) so it stores the offline OCR files.
 
-## 2. GitHub Pages (done)
-- Repo: https://github.com/TamaVux/WordForm (public; holds only the `web` folder)
-- App address: **https://tamavux.github.io/WordForm/**
-- The `web` folder on the PC is linked to that repo (it has its own `.git`), so publishing is one push.
+## 2. Bring the project to the device
+1. On the PC, on the project card, tap **📱** to export the phone version (it has no records).
+2. Send the `.wordform.json` file to the tablet through Zalo, Google Drive, email or USB.
+3. On the tablet, in WordForm, tap **Import project** and pick the file.
 
-## 3. Set up the tablet (once per tablet)
-1. On the tablet, open **Chrome** and go to **https://tamavux.github.io/WordForm/**.
-2. Tap Chrome's **⋮ menu → Install app** (or **Add to Home screen**). A WordForm icon appears.
-3. Open WordForm **from the icon** and leave it open for about 1 minute on Wi-Fi.
-   This is when it stores the offline OCR files.
-4. Get the project onto the tablet:
-   - On the PC, on the project card, tap **📱** to export the phone version (it has no records).
-   - Send the `.wordform.json` file to the tablet through Zalo, Google Drive, email or USB.
-   - On the tablet, in WordForm, tap **Import project** and pick the file.
-5. **Test offline:** turn on airplane mode, open WordForm from the icon, fill a record, then tap **Word** and **Print**.
-   Keep this test: it shows the tablet no longer needs the internet.
+## 3. Test
+Turn on airplane mode, then open WordForm → **Run**, fill a record, tap **Save**, **Word** (Share screen) and **Print**.
+The version number is shown at the bottom of the home screen.
 
-## Updating later
-- **New version of the app:** in the WordForm folder, run
-  `node tools\build-web.js; cd web; git add -A; git commit -m "update"; git push; cd ..`
-  (or just ask Claude to "publish WordForm"). GitHub updates the site within about a minute.
-  The tablet picks up the update the next time WordForm opens while online. If it doesn't show yet, close and reopen the app.
-- **Changed template:** export it with 📱 again, then import it on the tablet.
-  It updates the existing project, and records already on the tablet are kept.
+## Updating
+- **New app version:** ask Claude to "release WordForm vX.Y.Z" (it pushes a tag; GitHub builds the APK and PC zip and updates the website).
+  On the tablet, download WordForm.apk again and install it over the old one. Projects and records are kept.
+- **Changed template:** export it with 📱 again, then import it on the tablet. It updates the project and keeps the records.
 
 ## Good to know
-- Records live **only on that tablet**, inside Chrome's storage for this app.
-  - Don't "Clear data" for Chrome, and don't uninstall the app: that deletes them.
-  - When you visit, use **Records → Export** to make a backup.
-- The live camera scan works here, because the site is https.
-- Never upload `.wordform.json` files or the `output/` folder to the repo: a public repo can be seen by anyone.
+- Records live **only on that device**. Uninstalling the app (or clearing its data) deletes them.
+  When you visit, use **Records → Export** to make a backup.
+- The APK must always be signed with the key in `signing/` (also stored as GitHub secrets). Keep a backup of that folder.
+- Never put `.wordform.json` files, `output/` or `signing/` in the repo. The repo is public.
