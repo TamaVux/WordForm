@@ -66,9 +66,12 @@ jobs:
           test -f "$APK" || { echo "::error::APK was not signed - check the WF_KEYSTORE secrets"; ls -R app/build/outputs/apk; exit 1; }
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK" | grep -i 'SHA-256'
           mkdir -p ../release && cp "$APK" "../release/WordForm-v${{ steps.ver.outputs.version }}.apk"
+          cp "$APK" ../release/WordForm.apk   # stable name: releases/latest/download/WordForm.apk always = newest
 
       - name: Zip PC version
-        run: cd dist && zip -qr "../release/WordForm-PC-v${{ steps.ver.outputs.version }}.zip" WordForm
+        run: |
+          cd dist && zip -qr "../release/WordForm-PC-v${{ steps.ver.outputs.version }}.zip" WordForm
+          cp "../release/WordForm-PC-v${{ steps.ver.outputs.version }}.zip" ../release/WordForm-PC.zip
 
       - uses: actions/upload-artifact@v4
         with:
@@ -89,9 +92,11 @@ jobs:
           {
             git tag -l --format='%(contents)' "$GITHUB_REF_NAME"
             echo
-            echo "**Android (phone/tablet):** download \`WordForm-v${{ steps.ver.outputs.version }}.apk\` below on the device and open it. Installing over the old version keeps all projects and records."
+            echo "**Android (phone/tablet):** download \`WordForm-v${{ steps.ver.outputs.version }}.apk\` (or \`WordForm.apk\`, same file) below on the device and open it. Installing over the old version keeps all projects and records."
             echo
-            echo "**PC:** download \`WordForm-PC-v${{ steps.ver.outputs.version }}.zip\`, unzip, double-click \`WordForm.html\`."
+            echo "**PC:** download \`WordForm-PC-v${{ steps.ver.outputs.version }}.zip\` (or \`WordForm-PC.zip\`), unzip, double-click \`WordForm.html\`."
+            echo
+            echo "Install help: https://github.com/TamaVux/WordForm#install"
             echo
             echo "**Phone web version:** https://tamavux.github.io/WordForm/"
           } > notes.md
