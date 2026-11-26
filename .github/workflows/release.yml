@@ -24,7 +24,7 @@ jobs:
     outputs:
       version: ${{ steps.ver.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Version number
         id: ver
@@ -35,12 +35,12 @@ jobs:
           echo "code=$(( MA * 10000 + MI * 100 + PA ))" >> "$GITHUB_OUTPUT"
           echo "WordForm $V"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -73,7 +73,7 @@ jobs:
           cd dist && zip -qr "../release/WordForm-PC-v${{ steps.ver.outputs.version }}.zip" WordForm
           cp "../release/WordForm-PC-v${{ steps.ver.outputs.version }}.zip" ../release/WordForm-PC.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: WordForm-v${{ steps.ver.outputs.version }}
           path: release/
