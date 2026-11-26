@@ -3,7 +3,7 @@
 Fill in a form → get a finished Word document. Made for paperwork that is always the same document with different details:
 contracts, receipts, letters, applications.
 
-- **Form engine:** build the form (text, dates, money, dropdowns, checkboxes, tables with repeating rows…).
+- **Form engine:** build the form (text, numbers, dates, dropdowns, yes/no, tables with repeating rows…).
 - **Word engine:** write the document template, with `{{variables}}` where the form values go.
 - **Run mode:** fill the form, preview the page, then export it **Word (.docx)** or **Print / PDF**.
   Every filled form is saved as a record you can reopen, copy, export and import.
