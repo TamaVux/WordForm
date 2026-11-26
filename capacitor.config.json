@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.tamavux.wordform",
+  "appName": "WordForm",
+  "webDir": "web",
+  "android": {
+    "allowMixedContent": false
+  }
+}

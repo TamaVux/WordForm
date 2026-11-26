@@ -1,0 +1,109 @@
+# Builds a WordForm release in the cloud. Nothing needs to be installed on the PC.
+# - push a tag like v1.2.0  -> GitHub Release with WordForm-v1.2.0.apk (Android) + WordForm-PC-v1.2.0.zip,
+#                              and the phone site https://tamavux.github.io/WordForm/ updated to that version
+# - "Run workflow" button    -> test build only (APK + zip as downloadable artifacts, no release, site unchanged)
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version number
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.${GITHUB_RUN_NUMBER}-test"; fi
+          IFS='.-' read -r MA MI PA _ <<< "$V"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$(( MA * 10000 + MI * 100 + PA ))" >> "$GITHUB_OUTPUT"
+          echo "WordForm $V"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build web app, PC version and Android project
+        run: |
+          npm ci
+          node tools/build-web.js "${{ steps.ver.outputs.version }}"
+          npx cap sync android
+
+      - name: Build signed APK
+        env:
+          WF_KEYSTORE_B64: ${{ secrets.WF_KEYSTORE_B64 }}
+          WF_KEYSTORE_PASSWORD: ${{ secrets.WF_KEYSTORE_PASSWORD }}
+          WF_KEY_ALIAS: ${{ secrets.WF_KEY_ALIAS }}
+        run: |
+          export WF_KEYSTORE_FILE="$RUNNER_TEMP/wordform-release.p12"
+          echo "$WF_KEYSTORE_B64" | base64 -d > "$WF_KEYSTORE_FILE"
+          cd android && chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PwfVersionName="${{ steps.ver.outputs.version }}" -PwfVersionCode="${{ steps.ver.outputs.code }}"
+          rm -f "$WF_KEYSTORE_FILE"
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::APK was not signed - check the WF_KEYSTORE secrets"; ls -R app/build/outputs/apk; exit 1; }
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK" | grep -i 'SHA-256'
+          mkdir -p ../release && cp "$APK" "../release/WordForm-v${{ steps.ver.outputs.version }}.apk"
+
+      - name: Zip PC version
+        run: cd dist && zip -qr "../release/WordForm-PC-v${{ steps.ver.outputs.version }}.zip" WordForm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WordForm-v${{ steps.ver.outputs.version }}
+          path: release/
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref_type == 'tag'
+        with:
+          path: web
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --depth=1 origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          {
+            git tag -l --format='%(contents)' "$GITHUB_REF_NAME"
+            echo
+            echo "**Android (phone/tablet):** download \`WordForm-v${{ steps.ver.outputs.version }}.apk\` below on the device and open it. Installing over the old version keeps all projects and records."
+            echo
+            echo "**PC:** download \`WordForm-PC-v${{ steps.ver.outputs.version }}.zip\`, unzip, double-click \`WordForm.html\`."
+            echo
+            echo "**Phone web version:** https://tamavux.github.io/WordForm/"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" release/* --title "WordForm $GITHUB_REF_NAME" --notes-file notes.md
+
+  pages:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
